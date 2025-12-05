@@ -7,5 +7,6 @@ namespace HealthCheck.Main.Options
         public bool IsEnabled { get; set; }
         public HealthCheckType Type { get; set; }
         public string Key { get; set; } // Unique key for each health check
+        public bool NotifyError { get; set; }
     }
 }
