@@ -1,8 +1,10 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 @implements IDisposable
-@using System.Net.Http.Json
 @using HealthCheck.Main.Models
+@using HealthCheck.Ui.Services
+@inject IResultsSource Source
+@inject ILogger<Home> Logger
 @inject IJSRuntime JS
 
 <PageTitle>System Monitor | Live Status</PageTitle>
@@ -292,6 +294,10 @@
             <i class="bi bi-exclamation-triangle-fill me-2"></i> @errorMessage
         </div>
     }
+    else if (groupedResults.Count == 0)
+    {
+        <p class="m-4 text-muted">No results yet. The first check takes a moment.</p>
+    }
     else
     {
         <div class="dashboard-grid">
@@ -412,44 +418,17 @@
         errorMessage = null;
         try
         {
-            var http = new HttpClient { BaseAddress = new Uri("http://healthcheck-api:5001/") };
-            results = await http.GetFromJsonAsync<List<HealthCheckPingResult>>("api/healthchecks") ?? new();
+            results = (await Source.GetAsync(_cts.Token)).ToList();
             groupedResults = results
                 .GroupBy(r => r.ServiceKey)
                 .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Timestamp).ToList());
         }
         catch (Exception ex)
         {
-            // For demo purposes, I'll simulate data if API fails so you can see the UI
-            GenerateMockData();
-            // errorMessage = "Failed to load health data: " + ex.Message; // Uncomment this in production
+            Logger.LogError(ex, "Loading the health results failed");
+            errorMessage = "The latest results could not be loaded. Trying again in a minute.";
         }
         isLoading = false;
-    }
-
-    // Only for preview visualization if your API isn't running
-    private void GenerateMockData()
-    {
-        groupedResults = new Dictionary<string, List<HealthCheckPingResult>>();
-        var services = new[] { "Database-Main", "Redis-Cache", "Payment-Gateway", "Email-Service", "Auth-Provider" };
-        var rnd = new Random();
-
-        foreach (var s in services)
-        {
-            var list = new List<HealthCheckPingResult>();
-            for (int i = 0; i < 30; i++)
-            {
-                bool isHealth = rnd.Next(0, 10) > 1; // 10% chance fail
-                list.Add(new HealthCheckPingResult
-                {
-                    ServiceKey = s,
-                    IsHealthy = isHealth,
-                    Timestamp = DateTime.UtcNow.AddMinutes(-30 + i),
-                    Description = isHealth ? "Service operating normally" : "Connection timeout waiting for response"
-                });
-            }
-            groupedResults.Add(s, list);
-        }
     }
 
     private IEnumerable<(string CssClass, string Tooltip)> GetHistoryPills(List<HealthCheckPingResult> pings)
@@ -501,13 +480,5 @@
         _cts.Cancel();
         _cts.Dispose();
         countdownTimer?.Dispose();
-    }
-
-    public class HealthCheckPingResult
-    {
-        public string ServiceKey { get; set; } = "";
-        public bool IsHealthy { get; set; }
-        public string Description { get; set; } = "";
-        public DateTime Timestamp { get; set; }
     }
 }

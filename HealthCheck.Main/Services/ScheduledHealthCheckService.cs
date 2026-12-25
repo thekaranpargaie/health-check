@@ -18,7 +18,7 @@ namespace HealthCheck.Main.Services
         private readonly NotificationOptions _notificationOptions;
 
         // 1. Declare SmtpClient as a private field
-        private readonly SmtpClient _smtpClient;
+        private readonly SmtpClient? _smtpClient; // only when email alerts are on
 
         // Polling interval (e.g. check every 1 minute)
         private readonly TimeSpan _checkInterval = TimeSpan.FromMinutes(1);
@@ -33,6 +33,7 @@ namespace HealthCheck.Main.Services
             _logger = logger;
             _notificationOptions = options.Value.Notification;
 
+            if (!_notificationOptions.IsEnabled) return;
             var smtp = _notificationOptions.Smtp;
             _smtpClient = new SmtpClient(smtp.Host, smtp.Port)
             {
@@ -102,7 +103,7 @@ namespace HealthCheck.Main.Services
                 {
                     var serviceName = entry.Key;
                     var statusAndDesc = entry.Value.ToString();
-                    sb.AppendLine($"• {serviceName}: {statusAndDesc}");
+                    sb.AppendLine($"- {serviceName}: {statusAndDesc}");
                 }
 
                 if (result.Exception != null)
@@ -126,7 +127,7 @@ namespace HealthCheck.Main.Services
                     .ForEach(email => mailMessage.To.Add(new MailAddress(email)));
 
                 // 4. Use the instance field _smtpClient to send
-                await _smtpClient.SendMailAsync(mailMessage, cancellationToken);
+                await _smtpClient!.SendMailAsync(mailMessage, cancellationToken);
 
                 _logger.LogInformation("Alert email sent with detailed service breakdown.");
             }

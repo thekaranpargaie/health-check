@@ -28,6 +28,23 @@ A Blazor-based Health Dashboard for monitoring the status of multiple services i
 
 ---
 
+## One service or two
+
+- **One:** run only `HealthCheck.Ui`. It does the checks itself. This is the default.
+- **Two:** set `HealthCheckApi__BaseUrl` on the UI, and it reads the results from `HealthCheck.Api`.
+
+Say what to check with settings or environment variables:
+
+```
+HealthChecks__Apis__0__Key=Website
+HealthChecks__Apis__0__Endpoint=https://example.com/
+HealthChecks__Apis__0__IsEnabled=true
+```
+
+Results are kept in memory for a day, so a restart clears them.
+
+---
+
 ## Prerequisites
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
