@@ -37,7 +37,9 @@ namespace HealthCheck.Main.Checks
             foreach (var dbOpt in _options.Databases.Where(x => x.IsEnabled))
             {
                 var check = new DatabaseHealthCheck(dbOpt, _serviceProvider.GetService(typeof(ILogger<DatabaseHealthCheck>)) as ILogger<DatabaseHealthCheck>);
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 var result = await check.CheckHealthAsync(context, cancellationToken);
+                var took = System.Diagnostics.Stopwatch.GetElapsedTime(started);
                 var key = dbOpt.Key;
                 results.Add(key, new HealthReportEntry(result.Status, result.Description));
                 _historyStore.AddPing(new HealthCheckPingResult
@@ -45,7 +47,8 @@ namespace HealthCheck.Main.Checks
                     Timestamp = now,
                     ServiceKey = key,
                     IsHealthy = result.Status == HealthStatus.Healthy,
-                    Description = result.Description
+                    Description = result.Description,
+                    DurationMs = (int)took.TotalMilliseconds
                 });
             }
 
@@ -54,7 +57,9 @@ namespace HealthCheck.Main.Checks
             {
                 var httpClientFactory = _serviceProvider.GetService(typeof(IHttpClientFactory)) as IHttpClientFactory;
                 var check = new ApiHealthCheck(apiOpt, httpClientFactory, _serviceProvider.GetService(typeof(ILogger<ApiHealthCheck>)) as ILogger<ApiHealthCheck>);
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 var result = await check.CheckHealthAsync(context, cancellationToken);
+                var took = System.Diagnostics.Stopwatch.GetElapsedTime(started);
                 var key = apiOpt.Key;
                 results.Add(key, new HealthReportEntry(result.Status, result.Description));
                 _historyStore.AddPing(new HealthCheckPingResult
@@ -62,7 +67,8 @@ namespace HealthCheck.Main.Checks
                     Timestamp = now,
                     ServiceKey = key,
                     IsHealthy = result.Status == HealthStatus.Healthy,
-                    Description = result.Description
+                    Description = result.Description,
+                    DurationMs = (int)took.TotalMilliseconds
                 });
             }
 
@@ -70,7 +76,9 @@ namespace HealthCheck.Main.Checks
             foreach (var diskOpt in _options.DiskSpaces.Where(x => x.IsEnabled))
             {
                 var check = new DiskSpaceHealthCheck(diskOpt, _serviceProvider.GetService(typeof(ILogger<DiskSpaceHealthCheck>)) as ILogger<DiskSpaceHealthCheck>);
+                var started = System.Diagnostics.Stopwatch.GetTimestamp();
                 var result = await check.CheckHealthAsync(context, cancellationToken);
+                var took = System.Diagnostics.Stopwatch.GetElapsedTime(started);
                 var key = diskOpt.Key;
                 results.Add(key, new HealthReportEntry(result.Status, result.Description));
                 _historyStore.AddPing(new HealthCheckPingResult
@@ -78,7 +86,8 @@ namespace HealthCheck.Main.Checks
                     Timestamp = now,
                     ServiceKey = key,
                     IsHealthy = result.Status == HealthStatus.Healthy,
-                    Description = result.Description
+                    Description = result.Description,
+                    DurationMs = (int)took.TotalMilliseconds
                 });
             }
 

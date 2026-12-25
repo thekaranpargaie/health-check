@@ -23,6 +23,7 @@ namespace HealthCheck.Main.Checks
         public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
         {
             var client = _httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(15); // slower than this counts as down
             try
             {
                 var response = await client.GetAsync(_options.Endpoint, cancellationToken);

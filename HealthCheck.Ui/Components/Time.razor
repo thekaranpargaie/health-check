@@ -1,0 +1,6 @@
+@* UTC from the server. status.js shows it in the visitor's own time, and with Day it says when that was yesterday. *@
+<time datetime="@At.ToString("yyyy-MM-ddTHH:mm:ssZ")" data-day="@Day">@At.ToString("HH:mm") UTC</time>
+@code {
+    [Parameter, EditorRequired] public DateTime At { get; set; }
+    [Parameter] public bool Day { get; set; }
+}

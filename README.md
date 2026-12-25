@@ -1,39 +1,26 @@
 # HealthCheck
 
-A Blazor-based Health Dashboard for monitoring the status of multiple services in real time. This dashboard visualizes health check results, provides historical status pills, and auto-refreshes data at regular intervals.
+A status page that draws your day as a landscape. It checks your services once a minute, and each service's response times become a mountain ridge.
 
----
+- **The mountains:** higher is slower. A steep valley down to the ground is time the service was down.
+- **The sky:** it follows the visitor's clock. It turns red when something is down, amber when something is slow, and foggy when the checks have stopped.
+- **The graph:** "See the numbers" turns the same ridges into a precise graph, with response times, uptime and outages. Add `#numbers` to the address to open it directly.
 
-## Overview
+The page is drawn on the server, holds no live connection per visitor, and loads nothing from other sites.
 
-**HealthCheck.Ui** is a Blazor (.NET 8) web application that displays the health status of various backend services. It fetches health check data from a REST API and presents it in a user-friendly dashboard with real-time updates and historical context.
+## Run it
 
-### Key Features
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
-- **Live Health Status:** View the current health of all registered services.
-- **History Pills:** Visualize recent health history for each service.
-- **Auto-Refresh:** Data is refreshed automatically at a configurable interval.
-- **Error Handling:** User-friendly error messages if the API is unreachable.
+```
+dotnet run --project HealthCheck.Ui
+```
 
----
+Or build `HealthCheck.Ui/Dockerfile` from the root of the repository.
 
-## Project Structure
+## Say what to check
 
-- `HealthCheck.Ui/Components/Pages/Home.razor`  
-  Main dashboard page and logic.
-- `HealthCheck.Main.Models/HealthCheckPingResult.cs`  
-  Model for health check results.
-- `appsettings.json`  
-  (If present) Used for configuration such as API endpoints.
-
----
-
-## One service or two
-
-- **One:** run only `HealthCheck.Ui`. It does the checks itself. This is the default.
-- **Two:** set `HealthCheckApi__BaseUrl` on the UI, and it reads the results from `HealthCheck.Api`.
-
-Say what to check with settings or environment variables:
+Use `appsettings.json` or environment variables:
 
 ```
 HealthChecks__Apis__0__Key=Website
@@ -41,91 +28,31 @@ HealthChecks__Apis__0__Endpoint=https://example.com/
 HealthChecks__Apis__0__IsEnabled=true
 ```
 
-Results are kept in memory for a day, so a restart clears them.
+The key is the name visitors see. The first service is the ridge in front.
 
----
+The site the page is about:
 
-## Prerequisites
+```
+StatusPage__SiteName=example.com
+StatusPage__SiteUrl=https://example.com/
+StatusPage__CodeUrl=
+```
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [Visual Studio 2022](https://visualstudio.microsoft.com/vs/) or VS Code
-- A running HealthCheck API (default: `http://healthcheck-api:5001/api/healthchecks`)
+Results are kept in memory for a day, so a restart clears them and the mountains grow back.
 
----
+## One service or two
 
-## Setup Instructions
+- **One:** run only `HealthCheck.Ui`. It does the checks itself. This is the default.
+- **Two:** set `HealthCheckApi__BaseUrl` on the UI, and it reads the results from `HealthCheck.Api`.
 
-1. **Clone the Repository**
-git clone <your-repo-url> cd HealthCheck.Ui
+## Where things are
 
-
-2. **Configure the API Endpoint**
-By default, the API endpoint is set in `Home.razor`:
-var http = new HttpClient { BaseAddress = new Uri("http://healthcheck-api:5001/") };
-
-If you want to make this configurable:
-   - Add an entry in `appsettings.json` (if not present, create one in the project root):
-     ```json
-     {
-       "HealthCheckApi": {
-         "BaseUrl": "http://healthcheck-api:5001/"
-       }
-     }
-     ```
-   - Inject `IConfiguration` in your component and use it to read the value.
-
-3. **Restore Dependencies**
-dotnet restore
-
-4. **Run the Application**
-dotnet run --project HealthCheck.Ui
-
-Or open the solution in Visual Studio and press `F5`.
-
-5. **Access the Dashboard**
-   - Open your browser and navigate to `http://localhost:5000` (or the port shown in the console).
-
----
-
-## How to Use
-
-- The dashboard will automatically load and display the health status of all services.
-- Each card shows the latest status, last checked time, and a short history.
-- The dashboard refreshes every 5 minutes by default.
-- If the API is unreachable, an error message will be displayed.
-
----
-
-## Customization
-
-### Change API Endpoint
-
-- Update the `BaseAddress` in `Home.razor` or use `appsettings.json` as described above.
-
-### Adjust Refresh Interval
-
-- In `Home.razor`, modify the timer interval: timer = new System.Threading.Timer(..., TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5));
-
-
-### UI Styling
-
-- Modify the CSS in `Home.razor` for custom look and feel.
-
----
-
-## Example `appsettings.json`
-{ "HealthCheckApi": { "BaseUrl": "http://healthcheck-api:5001/" } }
-
-
----
-
-## Troubleshooting
-
-- **API Not Reachable:** Ensure the HealthCheck API is running and accessible from the Blazor app.
-- **CORS Issues:** If running the API and UI on different hosts/ports, ensure CORS is enabled on the API.
-
----
+- `HealthCheck.Main`: the checks, their schedule and the last day of results
+- `HealthCheck.Ui/Services/Landscape.cs`: turns a day of checks into ridges
+- `HealthCheck.Ui/Components/StatusPage.razor`: the page
+- `HealthCheck.Ui/wwwroot/status.js`: the graph, and new results every minute
+- `HealthCheck.Api`: the same checks as a separate API
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License. The typeface, Young Serif, has its own license in `HealthCheck.Ui/wwwroot/young-serif-license.txt`.

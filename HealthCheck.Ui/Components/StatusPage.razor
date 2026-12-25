@@ -1,0 +1,192 @@
+@inject IResultsSource Source
+@inject IOptions<StatusPageOptions> Options
+@inject ILogger<StatusPage> Logger
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@plain, @(site.SiteName) status</title>
+    <meta name="description" content="Live status of @site.SiteName, checked every minute and drawn as a landscape." />
+    <script src="/sky.js"></script>
+    <link rel="preload" href="/young-serif.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/status.css" />
+    <link rel="icon" href="/@(Css(state)).svg" type="image/svg+xml" />
+    <script src="/status.js" defer></script>
+</head>
+<body data-state="@Css(state)">
+    <header>
+        <span>Health Check</span>
+        <button id="switch" type="button" aria-expanded="false" hidden>See the numbers</button>
+    </header>
+    <main>
+        <div class="scene">
+            <div class="sky" aria-hidden="true">
+                <svg class="stars">
+                    @foreach (var s in Stars)
+                    {
+                        <circle cx="@s.X" cy="@s.Y" r="@s.R" />
+                    }
+                </svg>
+                <div class="sun"></div>
+            </div>
+            @if (view is { Ridges.Count: > 0 })
+            {
+                <svg class="ridges" viewBox="0 0 @view.Width 1000" preserveAspectRatio="none" aria-hidden="true" data-from="@Iso(view.From)">
+                    @foreach (var i in view.Incidents)
+                    {
+                        var x = Math.Max(0, view.Minute(i.From));
+                        <rect class="outage" x="@N(x)" y="380" width="@N(Math.Max(0, view.Minute(i.Until ?? view.LastCheck) - x))" height="550" />
+                    }
+                    @for (var i = view.Ridges.Count - 1; i >= 0; i--)
+                    {
+                        <path class="ridge r@(Math.Min(i, 4))" d="@view.Ridges[i].Path" data-name="@view.Ridges[i].Service" data-ms="@view.Ridges[i].Values" />
+                    }
+                </svg>
+                <svg class="marks" aria-hidden="true">
+                    @if (view.Longest is { Until: { } until } o)
+                    {
+                        @((MarkupString)Valley(o, until))
+                    }
+                </svg>
+                <p class="ends"><Time At="view.From" Day="true" />@if (state == State.Unknown) { <Time At="view.LastCheck" Day="true" /> } else { <span>Now</span> }</p>
+            }
+            <div class="words">
+                <h1>@headline</h1>
+                <p>
+                    @if (view is null)
+                    {
+                        <text>The results could not be loaded. This page tries again every minute.</text>
+                    }
+                    else if (view.Services.Count == 0)
+                    {
+                        <text>The first results appear here in about a minute.</text>
+                    }
+                    else if (view.State == State.Unknown)
+                    {
+                        <text>@plain. The last one ran at <Time At="view.LastCheck" />.</text>
+                    }
+                    else if (view.State == State.Down && view.Incidents.Where(i => i.Until is null).ToList() is { Count: 1 } open)
+                    {
+                        <text>Down since <Time At="open[0].From" />. @Others()</text>
+                    }
+                    else
+                    {
+                        <text>@plain. Checked at <Time At="view.LastCheck" />.</text>
+                    }
+                </p>
+                <p id="offline" hidden>This page lost its connection. What you see may be out of date.</p>
+            </div>
+        </div>
+        @if (view is { Services.Count: > 0 })
+        {
+            <div class="numbers" id="numbers">
+                <div class="table" role="region" aria-label="Response times" tabindex="0">
+                    <table>
+                        <caption class="sr">Response times and uptime since <Time At="view.From" Day="true" /></caption>
+                        <thead><tr><th scope="col">Service</th><th scope="col">Now</th><th scope="col">Typical</th><th scope="col">Slowest</th><th scope="col">Uptime</th></tr></thead>
+                        <tbody>
+                            @foreach (var (s, i) in view.Services.Select((s, i) => (s, i)))
+                            {
+                                <tr>
+                                    <th scope="row"><i class="r@(Math.Min(i, 4))"></i>@s.Name</th>
+                                    <td data-state="@Css(s.State)">@if (s.State == State.Slow) { <span class="slow">Slow, </span> }@Now(s)</td>
+                                    <td>@Ms(s.TypicalMs)</td>
+                                    <td>@Ms(s.SlowestMs)</td>
+                                    <td>@s.Uptime</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <h2>Outages</h2>
+                @if (view.Incidents.Count == 0)
+                {
+                    <p>None since <Time At="view.From" Day="true" />.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var i in view.Incidents.Take(10))
+                        {
+                            <li>
+                                <span data-state="@(i.Until is null ? "down" : "over")">@i.Service @(i.Until is null ? "is down" : "was down")</span>
+                                @if (i.Until is { } until)
+                                {
+                                    <span><Time At="i.From" Day="true" /> to <Time At="until" />, @Minutes(until - i.From)</span>
+                                }
+                                else
+                                {
+                                    <span>Since <Time At="i.From" Day="true" /></span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+    </main>
+    <footer>
+        <span>One check a minute. History covers 24 hours and restarts with each update of this page.</span>
+        @if (site.SiteUrl != "")
+        {
+            <a href="@site.SiteUrl">Go to @site.SiteName</a>
+        }
+        @if (site.CodeUrl != "")
+        {
+            <a href="@site.CodeUrl">Source code</a>
+        }
+    </footer>
+    <p id="news" class="sr" role="status"></p>
+</body>
+</html>
+
+@code {
+    private StatusPageOptions site = new();
+    private StatusView? view;
+    private State state = State.Unknown;
+    private string headline = "Lost in the fog.", plain = "Status is unavailable";
+
+    // The same sky every night.
+    private static readonly (string X, string Y, string R)[] Stars = MakeStars();
+
+    private static (string, string, string)[] MakeStars()
+    {
+        var random = new Random(7);
+        return Enumerable.Range(0, 80).Select(_ => (N(random.NextDouble() * 100) + "%", N(random.NextDouble() * 58) + "%", N(.5 + random.NextDouble()))).ToArray();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        site = Options.Value;
+        try
+        {
+            view = new StatusView(await Source.GetAsync(CancellationToken.None), DateTime.UtcNow);
+            headline = view.Headline;
+            plain = view.Plain;
+            state = view.State;
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Loading the results failed"); // the visitor sees no details
+        }
+    }
+
+    private string Others()
+    {
+        var up = view!.Services.Where(s => s.State is State.Up or State.Slow).ToList();
+        return up.Count == 0 ? "" : up.Count == 1 ? $"{up[0].Name} is still up." : $"The other {up.Count} are still up.";
+    }
+
+    // Razor keeps <text> for itself, so this one is written by hand. The name is encoded.
+    private string Valley(Incident o, DateTime until) =>
+        $"<text class=\"valley\" x=\"{N(Math.Clamp(100 * (view!.Minute(o.From) + view.Minute(until)) / 2 / view.Width, 32, 68))}%\" y=\"100%\" dy=\"-22\" text-anchor=\"middle\">"
+        + $"{System.Net.WebUtility.HtmlEncode(o.Service)} down {Minutes(until - o.From)}, <tspan data-time=\"{Iso(o.From)}\">{o.From:HH:mm} UTC</tspan></text>";
+
+    private static string N(double number) => number.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Iso(DateTime at) => at.ToString("yyyy-MM-ddTHH:mm:ssZ");
+    private static string Css(State state) => state.ToString().ToLowerInvariant();
+    private static string Ms(int? ms) => ms is null ? "None" : $"{ms:N0} ms";
+    private static string Now(ServiceView s) => s.State switch { State.Up or State.Slow => Ms(s.DurationMs), State.Down => "Down", _ => "No check" };
+    private static string Minutes(TimeSpan time) => Math.Max(1, (int)Math.Round(time.TotalMinutes)) is var n && n == 1 ? "1 minute" : $"{n} minutes";
+}
