@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "health-check",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // One address only: no public workers.dev copy and no previews.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The same style, script, font and icons as the .NET page.
+  "assets": { "directory": "../HealthCheck.Ui/wwwroot" },
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "health-check", "database_id": "local", "migrations_dir": "migrations" }],
+  "vars": {
+    "SITE_NAME": "karanpargaien.com",
+    "SITE_URL": "https://karanpargaien.com/",
+    "CODE_URL": "https://github.com/thekaranpargaie/health-check",
+    // The first one is the ridge in front.
+    "SERVICES": [
+      { "name": "Website", "url": "https://karanpargaien.com/" },
+      { "name": "Website database", "url": "https://karanpargaien.com/api/health" }
+    ]
+  }
+}

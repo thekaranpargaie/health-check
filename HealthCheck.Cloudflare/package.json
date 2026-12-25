@@ -1,0 +1,14 @@
+{
+  "name": "health-check-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "check": "wrangler types && tsc",
+    "deploy": "wrangler d1 migrations apply health-check --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "wrangler": "^4.172.1"
+  }
+}

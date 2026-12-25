@@ -45,6 +45,19 @@ Results are kept in memory for a day, so a restart clears them and the mountains
 - **One:** run only `HealthCheck.Ui`. It does the checks itself. This is the default.
 - **Two:** set `HealthCheckApi__BaseUrl` on the UI, and it reads the results from `HealthCheck.Api`.
 
+## On Cloudflare, for free
+
+`HealthCheck.Cloudflare` is the same page as a Cloudflare Worker. A timer runs the checks once a minute and D1 keeps the last 24 hours, so there is no server to pay for and an update keeps the history. It uses the files in `HealthCheck.Ui/wwwroot`.
+
+```
+cd HealthCheck.Cloudflare
+npm install
+npx wrangler d1 migrations apply health-check --local
+npm run dev
+```
+
+Say what to check in `wrangler.jsonc`. Locally the timer does not run by itself: open `/cdn-cgi/handler/scheduled` for one check.
+
 ## Where things are
 
 - `HealthCheck.Main`: the checks, their schedule and the last day of results
