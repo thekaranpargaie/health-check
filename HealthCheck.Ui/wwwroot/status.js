@@ -18,17 +18,48 @@ const TOP = 380, BASE = 930;
 let day = null; // the ridges on screen, ready to draw
 let progress = 0; // 0 is the landscape, 1 is the graph
 
+// The Cloudflare page leaves the ridges to be drawn here. The same as Services/Landscape.cs, which explains it.
+function ridge(said, lift) {
+  const DOWN = -1, NO_CHECK = -2, GROUND = 60, LOW = 110, HEIGHT = 270;
+  const values = said.map((s) => (s === '-' ? DOWN : s === '?' ? NO_CHECK : +s)), n = values.length;
+  const reach = Math.max(1, Math.floor(n * 0.018)), slope = Math.max(1, n * 0.012);
+  const average = (from) => {
+    let before = -1;
+    return from.map((_, i) => {
+      let sum = 0, known = 0;
+      for (let j = Math.max(0, i - reach); j <= Math.min(n - 1, i + reach); j++) if (from[j] >= 0) { sum += from[j]; known++; }
+      return (before = known ? sum / known : before);
+    });
+  };
+  const distance = (what) => {
+    const far = [];
+    for (let i = 0, d = 9 * n; i < n; i++) far[i] = d = values[i] === what ? 0 : d + 1;
+    for (let i = n - 1, d = 9 * n; i >= 0; i--) far[i] = Math.min(far[i], (d = values[i] === what ? 0 : d + 1));
+    return far;
+  };
+  const ease = (t) => (t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const smooth = average(average(values)).map((s, i) => (values[i] >= 0 ? s * 0.96 + values[i] * 0.04 : s));
+  const sorted = smooth.filter((s) => s >= 0).sort((a, b) => a - b), low = sorted[0] ?? 0;
+  const range = Math.max((sorted[Math.floor((sorted.length - 1) * 0.98)] ?? 1) - low, (sorted[sorted.length >> 1] ?? 1) * 0.4, 1);
+  const toOutage = distance(DOWN), toNothing = distance(NO_CHECK);
+  return smooth.map((s, i) => {
+    const top = LOW + lift + (s < 0 ? 0 : Math.min(1.15, Math.max(0, (s - low) / range))) * HEIGHT * ease(toNothing[i] / (slope * 4));
+    return Math.round(1000 - GROUND - (top - GROUND) * ease(toOutage[i] / slope));
+  });
+}
+
 function read() {
   const box = $('.ridges');
   $('#switch').hidden = !box;
   day = null;
   if (!box) return;
-  const ridges = [...box.querySelectorAll('.ridge')].map((path) => {
-    const points = path.getAttribute('d').match(/\d+/g).map(Number);
+  const paths = [...box.querySelectorAll('.ridge')], behind = Math.min(110, 240 / Math.max(1, paths.length - 1));
+  const ridges = paths.map((path, i) => {
+    const points = path.getAttribute('d')?.match(/\d+/g).map(Number), said = path.dataset.ms.split(' ');
     const line = svg('path', { class: `line ${path.classList[1]}` });
     box.append(line);
     // "-" is down and "?" is no check: both leave the line open
-    return { path, line, name: path.dataset.name, said: path.dataset.ms.split(' '), land: points.slice(2, -2).filter((_, i) => i % 2) };
+    return { path, line, name: path.dataset.name, said, land: points ? points.slice(2, -2).filter((_, i) => i % 2) : ridge(said, (paths.length - 1 - i) * behind) }; // the one at the back comes first
   });
   const all = ridges.flatMap((r) => r.said.map(Number).filter((n) => n >= 0)).sort((a, b) => a - b);
   // One very slow check must not press the whole day flat, so it may leave the top of the graph.

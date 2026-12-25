@@ -24,16 +24,22 @@ export async function check(db: D1Database, services: Service[]): Promise<void> 
     await scheduler.wait(2000);
     return time(url);
   }));
-  const days = await load(db, services);
-  await db.batch(services.map(({ name }, i) => {
-    const checks = [...days[i].filter(([t]) => t > at - DAY), [at, took[i]]];
-    return db.prepare('INSERT INTO day (service, checks) VALUES (?1, ?2) ON CONFLICT (service) DO UPDATE SET checks = ?2').bind(name, JSON.stringify(checks));
-  }));
+  // The database adds the check and drops up to two old ones, so this code never has to read the whole day.
+  const store = db.prepare(`INSERT INTO day (service, checks) VALUES (?1, json_array(json_array(?2, ?3)))
+    ON CONFLICT (service) DO UPDATE SET checks = json_insert(CASE
+      WHEN json_extract(checks, '$[1][0]') <= ?2 - ${DAY} THEN json_remove(checks, '$[1]', '$[0]')
+      WHEN json_extract(checks, '$[0][0]') <= ?2 - ${DAY} THEN json_remove(checks, '$[0]')
+      ELSE checks END, '$[#]', json_array(?2, ?3))`);
+  await db.batch(services.map(({ name }, i) => store.bind(name, at, took[i])));
 }
 
-/** The stored checks of each service, oldest first, in the order of the settings. */
-export async function load(db: D1Database, services: Service[]): Promise<Check[][]> {
+/** The checks of the last 24 hours, oldest first, for each service in the order of the settings. */
+export async function load(db: D1Database, services: Service[], now: number): Promise<Check[][]> {
   const { results } = await db.prepare('SELECT service, checks FROM day').all<{ service: string; checks: string }>();
-  const days = new Map(results.map((r) => [r.service, JSON.parse(r.checks) as Check[]]));
-  return services.map(({ name }) => days.get(name) ?? []);
+  return services.map(({ name }) => {
+    const checks: Check[] = JSON.parse(results.find((r) => r.service === name)?.checks ?? '[]');
+    let old = 0;
+    while (old < checks.length && checks[old][0] <= now - DAY) old++;
+    return old ? checks.slice(old) : checks;
+  });
 }

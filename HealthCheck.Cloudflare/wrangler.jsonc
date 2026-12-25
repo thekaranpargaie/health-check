@@ -9,7 +9,8 @@
   // The same style, script, font and icons as the .NET page.
   "assets": { "directory": "../HealthCheck.Ui/wwwroot" },
   "triggers": { "crons": ["* * * * *"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "health-check", "database_id": "local", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "health-check", "database_id": "975c8c82-5eee-4713-aa57-f2d98e0c8437", "migrations_dir": "migrations" }],
+  "services": [{ "binding": "PAINTER", "service": "health-check", "entrypoint": "Painter" }],
   "vars": {
     "SITE_NAME": "karanpargaien.com",
     "SITE_URL": "https://karanpargaien.com/",

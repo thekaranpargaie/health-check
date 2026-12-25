@@ -1,4 +1,5 @@
 // The page. The .NET version is HealthCheck.Ui/Components/StatusPage.razor, and both use the files in HealthCheck.Ui/wwwroot.
+// Here status.js also draws the ridges.
 import type { Outage, ServiceView, View } from './view';
 
 class Html { constructor(readonly text: string) {} }
@@ -35,7 +36,7 @@ function picture(v: View): Html {
   const x = (at: number) => Math.max(0, (at - v.from) / 60), o = v.longest;
   return html`<svg class="ridges" viewBox="0 0 ${v.width} 1000" preserveAspectRatio="none" aria-hidden="true" data-from="${iso(v.from)}">
 ${v.outages.map((o) => html`<rect class="outage" x="${round(x(o.from))}" y="380" width="${round(Math.max(0, x(o.until ?? v.last) - x(o.from)))}" height="550"/>`)}
-${v.ridges.map((r, i) => html`<path class="ridge r${Math.min(i, 4)}" d="${r.path}" data-name="${v.services[i].name}" data-ms="${r.values}"/>`).reverse()}
+${v.times.map((ms, i) => html`<path class="ridge r${Math.min(i, 4)}" data-name="${v.services[i].name}" data-ms="${new Html(ms)}"/>`).reverse()}
 </svg>
 <svg class="marks" aria-hidden="true">${o !== null && html`<text class="valley" x="${round(Math.min(68, Math.max(32, (50 * (x(o.from) + x(o.until!))) / v.width)))}%" y="100%" dy="-22" text-anchor="middle">${o.service} down ${minutes(o.until! - o.from)}, <tspan data-time="${iso(o.from)}">${utc(o.from)}</tspan></text>`}</svg>
 <p class="ends">${time(v.from, true)}${v.state === 'unknown' ? time(v.last, true) : html`<span>Now</span>`}</p>`;
