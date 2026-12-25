@@ -56,7 +56,7 @@ npx wrangler d1 migrations apply health-check --local
 npm run dev
 ```
 
-Say what to check in `wrangler.jsonc`. Locally the timer does not run by itself: open `/cdn-cgi/handler/scheduled` for one check.
+Say what to check, and at which address, in `wrangler.jsonc`. Put your own database id there, and `npm run deploy` puts it live. Locally the timer does not run by itself: open `/cdn-cgi/handler/scheduled` for one check.
 
 ## Where things are
 

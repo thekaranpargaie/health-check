@@ -6,6 +6,7 @@
   // One address only: no public workers.dev copy and no previews.
   "workers_dev": false,
   "preview_urls": false,
+  "routes": [{ "pattern": "status.karanpargaien.com/*", "zone_name": "karanpargaien.com" }],
   // The same style, script, font and icons as the .NET page.
   "assets": { "directory": "../HealthCheck.Ui/wwwroot" },
   "triggers": { "crons": ["* * * * *"] },
